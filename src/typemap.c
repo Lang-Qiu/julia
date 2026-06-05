@@ -158,8 +158,13 @@ static int sig_match_by_type_simple(jl_value_t **types, size_t n, jl_tupletype_t
         else if (decl == (jl_value_t*)jl_any_type) {
         }
         else if (decl == (jl_value_t*)jl_anytype_type) {
-            if (!jl_is_kind(a))
-                return 0;
+            // TODO: correctly determining if something is a subtype of AnyType is kinda hard (need to look through unions->a and unions->b, unionall->body, tvar->ub)
+            if (!jl_is_kind(a) && !jl_is_typeeq(a)) {
+                a = jl_unwrap_unionall(a);
+                if (!jl_is_kind(a) && !jl_is_typeeq(a)) {
+                    return 0;
+                }
+            }
         }
         else {
             if (jl_is_typeeq(a)) { // decl is not TypeEq or AnyType, because it would be caught above, so it must be concrete
@@ -251,6 +256,10 @@ static inline int sig_match_simple(jl_value_t *arg1, jl_value_t **args, size_t n
                         return 0;
                 }
             }
+        }
+        else if (decl == (jl_value_t*)jl_anytype_type) {
+            if (!jl_is_type(a))
+                return 0;
         }
         else {
             return 0;
